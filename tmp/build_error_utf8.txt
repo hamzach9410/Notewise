@@ -1,0 +1,42 @@
+﻿
+> notewise@1.1.0 build:web
+> expo export --platform web
+
+Starting Metro Bundler
+node.exe : Error: Unable to resolve module react-native-web/dist/exports/View/index.js from D:\projects\notewise\App.tsx: 
+react-native-web/dist/exports/View/index.js could not be found within the project or in these directories:
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Users\LENOVO\AppData\Roaming ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Error: Unable t...se directories::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  node_modules
+[0m[31m[1m>[22m[39m[90m 1 |[39m [36mimport[39m [33mReact[39m[33m,[39m { useState[33m,[39m useEffect } [36mfrom[39m 
+[32m'react'[39m[33m;[39m
+ [90m   |[39m [31m[1m^[22m[39m
+ [90m 2 |[39m [36mimport[39m { [33mView[39m[33m,[39m [33mActivityIndicator[39m[33m,[39m [33mStatusBar[39m[33m,[39m 
+[33mText[39m[33m,[39m [33mTouchableOpacity[39m } [36mfrom[39m [32m'react-native'[39m[33m;[39m
+ [90m 3 |[39m [36mimport[39m { [33mLoginScreen[39m } [36mfrom[39m [32m'./src/components/LoginScreen'[39m[33m;[39m
+ [90m 4 |[39m [36mimport[39m { [33mDashboardPage[39m } [36mfrom[39m [32m'./src/components/DashboardPage'[39m[33m;[39m[0m
+Error: Unable to resolve module react-native-web/dist/exports/View/index.js from D:\projects\notewise\App.tsx: 
+react-native-web/dist/exports/View/index.js could not be found within the project or in these directories:
+  node_modules
+[0m[31m[1m>[22m[39m[90m 1 |[39m [36mimport[39m [33mReact[39m[33m,[39m { useState[33m,[39m useEffect } [36mfrom[39m 
+[32m'react'[39m[33m;[39m
+ [90m   |[39m [31m[1m^[22m[39m
+ [90m 2 |[39m [36mimport[39m { [33mView[39m[33m,[39m [33mActivityIndicator[39m[33m,[39m [33mStatusBar[39m[33m,[39m 
+[33mText[39m[33m,[39m [33mTouchableOpacity[39m } [36mfrom[39m [32m'react-native'[39m[33m;[39m
+ [90m 3 |[39m [36mimport[39m { [33mLoginScreen[39m } [36mfrom[39m [32m'./src/components/LoginScreen'[39m[33m;[39m
+ [90m 4 |[39m [36mimport[39m { [33mDashboardPage[39m } [36mfrom[39m [32m'./src/components/DashboardPage'[39m[33m;[39m[0m
+    at ModuleResolver.resolveDependency 
+(D:\projects\notewise\node_modules\metro\src\node-haste\DependencyGraph\ModuleResolution.js:150:15)
+    at DependencyGraph.resolveDependency (D:\projects\notewise\node_modules\metro\src\node-haste\DependencyGraph.js:248:43)
+    at D:\projects\notewise\node_modules\metro\src\lib\transformHelpers.js:165:21
+    at resolveDependencies (D:\projects\notewise\node_modules\metro\src\DeltaBundler\buildSubgraph.js:42:25)
+    at visit (D:\projects\notewise\node_modules\metro\src\DeltaBundler\buildSubgraph.js:83:30)
+    at async Promise.all (index 2)
+    at visit (D:\projects\notewise\node_modules\metro\src\DeltaBundler\buildSubgraph.js:92:5)
+    at async Promise.all (index 0)
+    at buildSubgraph (D:\projects\notewise\node_modules\metro\src\DeltaBundler\buildSubgraph.js:103:3)
+    at Graph._buildDelta (D:\projects\notewise\node_modules\metro\src\DeltaBundler\Graph.js:157:22)

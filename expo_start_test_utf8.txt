@@ -1,0 +1,12 @@
+﻿Starting project at D:\notewise-main\notewise-main
+Starting Metro Bundler
+warning: Bundler cache is empty, rebuilding (this may take a minute)
+Waiting on http://localhost:8081
+Logs for your project will appear below.
+Web Bundling failed 4139ms index.ts (664 modules)
+ ERROR  SyntaxError: D:\notewise-main\notewise-main\src\services\notificationService.ts: Expecting Unicode escape sequence \uXXXX. (83:1)
+
+  81 |   }
+  82 | }
+> 83 | \
+     |  ^

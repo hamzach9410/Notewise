@@ -1,0 +1,59 @@
+﻿node.exe : PASS __tests__/cronEngine.test.ts
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Users\LENOVO\AppData\Roaming ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (PASS __tests__/cronEngine.test.ts:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+FAIL __tests__/store.test.ts
+  ΓùÅ Test suite failed to run
+
+    Jest encountered an unexpected token
+
+    Jest failed to parse a file. This happens e.g. when your code or its dependencies use non-standard JavaScript syntax, or when Jest 
+is not configured to support such syntax.
+
+    Out of the box Jest supports Babel, which will be used to transform your files into valid JS based on your Babel configuration.
+
+    By default "node_modules" folder is ignored by transformers.
+
+    Here's what you can do:
+     ΓÇó If you are trying to use ECMAScript Modules, see https://jestjs.io/docs/ecmascript-modules for how to enable it.
+     ΓÇó If you are trying to use TypeScript, see https://jestjs.io/docs/getting-started#using-typescript
+     ΓÇó To have some of your "node_modules" files transformed, you can specify a custom "transformIgnorePatterns" in your config.
+     ΓÇó If you need a custom transformation specify a "transform" option in your config.
+     ΓÇó If you simply want to mock your non-JS modules (e.g. binary assets) you can stub them out with the "moduleNameMapper" config 
+option.
+
+    You'll find more details and examples of these config options in the docs:
+    https://jestjs.io/docs/configuration
+    For information about custom transformations, see:
+    https://jestjs.io/docs/code-transformation
+
+    Details:
+
+    D:\projects\notewise\node_modules\immer\dist\immer.legacy-esm.js:1297
+    export {
+    ^^^^^^
+
+    SyntaxError: Unexpected token 'export'
+
+    [0m [90m 1 |[39m [36mimport[39m { create } [36mfrom[39m [32m'zustand'[39m[33m;[39m
+    [31m[1m>[22m[39m[90m 2 |[39m [36mimport[39m { immer } [36mfrom[39m [32m'zustand/middleware/immer'[39m[33m;[39m
+     [90m   |[39m [31m[1m^[22m[39m
+     [90m 3 |[39m
+     [90m 4 |[39m [36mexport[39m [36minterface[39m [33mAIReminderResult[39m {
+     [90m 5 |[39m   title[33m:[39m string[33m;[39m[0m
+
+      at Runtime.createScriptFromCode (node_modules/jest-runtime/build/index.js:1505:14)
+      at Object.<anonymous> (node_modules/zustand/middleware/immer.js:3:15)
+      at Object.require (src/store/aiStore.ts:2:1)
+      at Object.<anonymous> (__tests__/store.test.ts:1:1)
+
+PASS __tests__/ai.test.ts
+
+Test Suites: 1 failed, 2 passed, 3 total
+Tests:       6 passed, 6 total
+Snapshots:   0 total
+Time:        1.817 s, estimated 2 s
+Ran all test suites.

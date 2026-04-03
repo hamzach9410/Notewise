@@ -1,0 +1,82 @@
+﻿node.exe : PASS __tests__/cronEngine.test.ts
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Users\LENOVO\AppData\Roaming ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (PASS __tests__/cronEngine.test.ts:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  CronEngine
+    ΓêÜ calculates next daily run correctly (12 ms)
+    ΓêÜ calculates next weekly run correctly (12 ms)
+    ΓêÜ calculates next monthly run correctly (20 ms)
+    ΓêÜ handles intervals correctly (2 ms)
+    ΓêÜ generateRule for daily (1 ms)
+
+FAIL __tests__/store.test.ts
+  useAIStore
+    ΓêÜ should initially be not loaded (8 ms)
+    ΓêÜ should set model loaded (2 ms)
+    ├ù should track processing note ID (1 ms)
+    ├ù should store result (1 ms)
+
+  ΓùÅ useAIStore ΓÇ║ should track processing note ID
+
+    [Immer] The plugin for 'MapSet' has not been loaded into Immer. To enable the plugin, import and call `enableMapSet()` when 
+initializing your application.
+
+    [0m [90m 45 |[39m       [36mset[39m(state [33m=>[39m {
+     [90m 46 |[39m         [36mif[39m (isProcessing) {
+    [31m[1m>[22m[39m[90m 47 |[39m           state[33m.[39mprocessing[33m.[39madd(reminderId)[33m;[39m
+     [90m    |[39m                 [31m[1m^[22m[39m
+     [90m 48 |[39m         } [36melse[39m {
+     [90m 49 |[39m           state[33m.[39mprocessing[33m.[39m[36mdelete[39m(reminderId)[33m;[39m
+     [90m 50 |[39m         }[0m
+
+      at die (node_modules/immer/src/utils/errors.ts:43:9)
+      at die (node_modules/immer/src/utils/plugins.ts:42:3)
+      at getPlugin (node_modules/immer/src/core/immerClass.ts:230:5)
+      at Object.createProxy [as get] (node_modules/immer/src/core/proxy.ts:119:40)
+      at processing (src/store/aiStore.ts:47:17)
+      at apply (node_modules/immer/src/core/immerClass.ts:85:58)
+      at Immer2.recipe [as produce] (node_modules/immer/src/core/immerClass.ts:101:14)
+      at produce (node_modules/immer/src/core/immerClass.ts:85:17)
+      at partial (node_modules/zustand/vanilla.js:7:53)
+      at apply (node_modules/zustand/middleware/immer.js:12:18)
+      at set (src/store/aiStore.ts:45:7)
+      at Object.setProcessing (__tests__/store.test.ts:28:5)
+
+  ΓùÅ useAIStore ΓÇ║ should store result
+
+    [Immer] The plugin for 'MapSet' has not been loaded into Immer. To enable the plugin, import and call `enableMapSet()` when 
+initializing your application.
+
+    [0m [90m 37 |[39m       [36mset[39m(state [33m=>[39m {
+     [90m 38 |[39m         state[33m.[39mresults[reminderId] [33m=[39m result[33m;[39m
+    [31m[1m>[22m[39m[90m 39 |[39m         state[33m.[39mprocessing[33m.[39m[36mdelete[39m(reminderId)[33m;[39m
+     [90m    |[39m               [31m[1m^[22m[39m
+     [90m 40 |[39m         [36mdelete[39m state[33m.[39merrors[reminderId][33m;[39m
+     [90m 41 |[39m       })[33m;[39m
+     [90m 42 |[39m     }[33m,[39m[0m
+
+      at die (node_modules/immer/src/utils/errors.ts:43:9)
+      at die (node_modules/immer/src/utils/plugins.ts:42:3)
+      at getPlugin (node_modules/immer/src/core/immerClass.ts:230:5)
+      at Object.createProxy [as get] (node_modules/immer/src/core/proxy.ts:119:40)
+      at processing (src/store/aiStore.ts:39:15)
+      at apply (node_modules/immer/src/core/immerClass.ts:85:58)
+      at Immer2.recipe [as produce] (node_modules/immer/src/core/immerClass.ts:101:14)
+      at produce (node_modules/immer/src/core/immerClass.ts:85:17)
+      at partial (node_modules/zustand/vanilla.js:7:53)
+      at apply (node_modules/zustand/middleware/immer.js:12:18)
+      at set (src/store/aiStore.ts:37:7)
+      at Object.setResult (__tests__/store.test.ts:45:5)
+
+PASS __tests__/ai.test.ts
+  FallbackAI
+    ΓêÜ should parse reminder text correctly (43 ms)
+
+Test Suites: 1 failed, 2 passed, 3 total
+Tests:       2 failed, 8 passed, 10 total
+Snapshots:   0 total
+Time:        1.724 s, estimated 3 s
+Ran all test suites.

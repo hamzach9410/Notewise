@@ -1,0 +1,40 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 240 10% 3.9%;
+    --primary: 263.4 70% 50.4%;
+    --primary-foreground: 210 20% 98%;
+  }
+
+  .dark {
+    --background: 240 10% 3.9%;
+    --foreground: 0 0% 98%;
+    --primary: 263.4 70% 50.4%;
+    --primary-foreground: 210 20% 98%;
+  }
+}
+
+/* Custom Lexical Styles */
+.lexical-quote {
+  @apply border-l-4 border-aiPurple/30 pl-4 py-2 my-2 italic text-zinc-500;
+}
+
+.lexical-list {
+  @apply pl-6 my-2 list-disc;
+}
+
+.lexical-list-item {
+  @apply mb-1;
+}
+
+.lexical-bold {
+  @apply font-bold;
+}
+
+.lexical-italic {
+  @apply italic;
+}

@@ -1,0 +1,82 @@
+import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
+
+// Configure how notifications look when the app is in the foreground
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowAlert: true,
+    shouldPlaySound: true,
+    shouldSetBadge: true,
+  }),
+});
+
+export class NotificationService {
+  /**
+   * Request permissions to show local notifications.
+   * Call this during app startup or right before attempting to schedule the first reminder.
+   */
+  static async requestPermissions(): Promise<boolean> {
+    const { status: existingStatus } = await Notifications.getPermissionsAsync();
+    let finalStatus = existingStatus;
+
+    if (existingStatus !== 'granted') {
+      const { status } = await Notifications.requestPermissionsAsync();
+      finalStatus = status;
+    }
+
+    if (finalStatus !== 'granted') {
+      console.warn('Failed to get push token for push notification!');
+      return false;
+    }
+
+    if (Platform.OS === 'android') {
+      await Notifications.setNotificationChannelAsync('reminders', {
+        name: 'Reminders',
+        importance: Notifications.AndroidImportance.HIGH,
+        vibrationPattern: [0, 250, 250, 250],
+        lightColor: '#FF231F7C',
+      });
+    }
+
+    return true;
+  }
+
+  /**
+   * Alias for requestPermissions to match usage in components.
+   */
+  static async setup() {
+    return this.requestPermissions();
+  }
+
+  /**
+   * Schedule a future notification.
+   */
+  static async schedule(id: string, title: string, body: string, time: number | Date) {
+    await Notifications.scheduleNotificationAsync({
+      identifier: id,
+      content: {
+        title,
+        body,
+        data: { id },
+        sound: true,
+      },
+      trigger: new Date(time) as any,
+    });
+  }
+
+  /**
+   * Fire an immediate notification.
+   */
+  static async fireImmediateNotification(title: string, body: string, data?: Record<string, any>) {
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title,
+        body,
+        data,
+        sound: true,
+        priority: Notifications.AndroidNotificationPriority.HIGH,
+      },
+      trigger: null, // Fire immediately
+    });
+  }
+}

@@ -23,23 +23,60 @@ class NativeAdapter implements IDBAdapter {
   }
 
   private init() {
-    this.db.execSync(`
-      CREATE TABLE IF NOT EXISTS reminders (
-        id TEXT PRIMARY KEY,
-        title TEXT,
-        description TEXT,
-        scheduledTime INTEGER,
-        category TEXT,
-        status TEXT,
-        createdAt INTEGER,
-        notificationShown INTEGER,
-        recurrence TEXT
-      );
-      CREATE TABLE IF NOT EXISTS preferences (
-        phoneNumber TEXT PRIMARY KEY,
-        data TEXT
-      );
-    `);
+    try {
+      // 1. Core Schema Setup: Non-destructive
+      this.db.execSync(`
+        CREATE TABLE IF NOT EXISTS reminders (
+          id TEXT PRIMARY KEY,
+          title TEXT,
+          description TEXT,
+          scheduledTime INTEGER,
+          category TEXT,
+          status TEXT,
+          createdAt INTEGER,
+          notificationShown INTEGER,
+          recurrence TEXT
+        );
+        CREATE TABLE IF NOT EXISTS preferences (
+          id TEXT PRIMARY KEY,
+          phoneNumber TEXT,
+          data TEXT
+        );
+      `);
+      
+      // 2. Migration Check: Add 'id' column if missing for legacy 'preferences' table
+      // (Principe 11: Schema management)
+      try {
+        const info = this.db.getAllSync("PRAGMA table_info(preferences)");
+        const hasId = info.some((col: any) => col.name === 'id');
+        if (!hasId) {
+          // 1. Rename existing table to avoid data loss
+          this.db.execSync('ALTER TABLE preferences RENAME TO preferences_old;');
+          
+          // 2. Create the new standardized table
+          this.db.execSync(`
+            CREATE TABLE preferences (
+              id TEXT PRIMARY KEY,
+              phoneNumber TEXT,
+              data TEXT
+            );
+          `);
+          
+          // 3. Migrate data, using phoneNumber as the initial ID
+          this.db.execSync(`
+            INSERT INTO preferences (id, phoneNumber, data)
+            SELECT phoneNumber, phoneNumber, data FROM preferences_old;
+          `);
+          
+          // 4. Safe to drop old table now
+          this.db.execSync('DROP TABLE preferences_old;');
+        }
+      } catch (e) {
+        console.error('Migration check failed:', e);
+      }
+    } catch (e) {
+      console.error('Database initialization failed critical path:', e);
+    }
   }
 
   async save(table: string, data: any): Promise<void> {

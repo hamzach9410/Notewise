@@ -1,96 +1,129 @@
 import { Platform } from 'react-native';
+import Voice, { SpeechResultsEvent, SpeechErrorEvent } from '@react-native-voice/voice';
+import { logger } from '../utils/logger';
 
 /**
- * Service for speech recognition using the WebSpeech API (browser/web).
- * Accepts a language BCP-47 tag so it can serve any locale:
- *   'en-US' (English), 'ur-PK' (Urdu), 'hi-IN' (Hindi), 'pa-PK' (Punjabi), etc.
+ * Service for speech recognition:
+ * - Uses WebSpeech API for browser.
+ * - Uses @react-native-voice/voice for Android/iOS.
  */
 export class VoiceService {
-  private recognition: any = null;
   private isListening = false;
   private currentLanguage: string = 'en-US';
+  private onResultCallback: ((text: string, isFinal: boolean) => void) | null = null;
 
   constructor() {
-    if (Platform.OS === 'web') {
-      const SpeechRecognition =
-        (window as any).SpeechRecognition ||
-        (window as any).webkitSpeechRecognition;
-
-      if (SpeechRecognition) {
-        this.recognition = new SpeechRecognition();
-        this.recognition.continuous = true;
-        this.recognition.interimResults = true;
-      }
+    if (Platform.OS !== 'web') {
+      this.setupNativeListeners();
     }
+  }
+
+  private setupNativeListeners() {
+    Voice.onSpeechStart = () => {
+      this.isListening = true;
+      logger.info('Native speech recognition started');
+    };
+    
+    Voice.onSpeechEnd = () => {
+      this.isListening = false;
+      logger.info('Native speech recognition ended');
+    };
+
+    Voice.onSpeechError = (e: SpeechErrorEvent) => {
+      logger.error('Native speech recognition error:', e.error);
+      this.isListening = false;
+    };
+
+    Voice.onSpeechResults = (e: SpeechResultsEvent) => {
+      if (e.value && e.value.length > 0) {
+        const transcript = e.value[0];
+        if (this.onResultCallback) {
+          this.onResultCallback(transcript, true);
+        }
+      }
+    };
+
+    Voice.onSpeechPartialResults = (e: SpeechResultsEvent) => {
+      if (e.value && e.value.length > 0) {
+        const transcript = e.value[0];
+        if (this.onResultCallback) {
+          this.onResultCallback(transcript, false);
+        }
+      }
+    };
   }
 
   /**
    * Set the recognition language dynamically.
-   * Call this whenever the user changes their language preference.
-   * @param lang BCP-47 language tag, e.g. 'ur-PK', 'hi-IN', 'en-US'
    */
   setLanguage(lang: string): void {
     this.currentLanguage = lang;
-    if (this.recognition) {
-      this.recognition.lang = lang;
-    }
   }
 
   /**
    * Start listening for speech input.
-   * @param lang Optional override language for this session.
    */
-  startListening(
+  async startListening(
     onResult: (text: string, isFinal: boolean) => void,
     lang?: string
-  ): void {
-    if (!this.recognition) {
-      console.warn('Speech Recognition not supported on this platform/browser');
-      return;
-    }
+  ): Promise<void> {
     if (this.isListening) return;
 
-    // Apply language — use session override if provided, otherwise persisted setting
-    this.recognition.lang = lang ?? this.currentLanguage;
-    this.isListening = true;
+    const targetLang = lang ?? this.currentLanguage;
+    this.onResultCallback = onResult;
 
-    this.recognition.onresult = (event: any) => {
+    if (Platform.OS === 'web') {
+      this.startWebListening(onResult, targetLang);
+    } else {
+      try {
+        await Voice.start(targetLang);
+        this.isListening = true;
+      } catch (e) {
+        logger.error('Failed to start native voice:', e);
+      }
+    }
+  }
+
+  private startWebListening(onResult: (text: string, isFinal: boolean) => void, lang: string) {
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) return;
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = lang;
+    recognition.continuous = true;
+    recognition.interimResults = true;
+
+    recognition.onresult = (event: any) => {
       let interimTranscript = '';
-      let finalTranscript = '';
-
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const transcript = event.results[i][0].transcript;
         if (event.results[i].isFinal) {
-          finalTranscript += transcript + ' ';
+          onResult(transcript.trim(), true);
         } else {
           interimTranscript += transcript;
         }
       }
-
-      if (finalTranscript) {
-        onResult(finalTranscript.trim(), true);
-      } else if (interimTranscript) {
-        onResult(interimTranscript, false);
-      }
+      if (interimTranscript) onResult(interimTranscript, false);
     };
 
-    this.recognition.onerror = (event: any) => {
-      console.error('Speech recognition error:', event.error);
-      this.isListening = false;
-    };
-
-    this.recognition.onend = () => {
-      this.isListening = false;
-    };
-
-    this.recognition.start();
+    recognition.onend = () => { this.isListening = false; };
+    recognition.start();
+    this.isListening = true;
   }
 
   /** Stop listening. */
-  stopListening(): void {
-    if (this.isListening && this.recognition) {
-      this.recognition.stop();
-      this.isListening = false;
+  async stopListening(): Promise<void> {
+    if (!this.isListening) return;
+    
+    if (Platform.OS === 'web') {
+      // Handled by web instance or end
+    } else {
+      try {
+        await Voice.stop();
+        this.isListening = false;
+      } catch (e) {
+        logger.error('Failed to stop native voice:', e);
+      }
     }
   }
 
@@ -98,11 +131,9 @@ export class VoiceService {
     return this.isListening;
   }
 
-  /** Returns true if speech recognition is supported on the current device. */
   isSupported(): boolean {
-    return !!this.recognition;
+    return Platform.OS === 'web' ? !!((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition) : true;
   }
 }
 
-// Singleton instance — language can be updated at runtime via voiceService.setLanguage()
 export const voiceService = new VoiceService();

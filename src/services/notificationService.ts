@@ -14,8 +14,9 @@ export class NotificationService {
   /**
    * Request permissions to show local notifications.
    * Call this during app startup or right before attempting to schedule the first reminder.
+   * @param soundUri Optional URI for the notification channel sound (Android only).
    */
-  static async requestPermissions(): Promise<boolean> {
+  static async requestPermissions(soundUri?: string): Promise<boolean> {
     const { status: existingStatus } = await Notifications.getPermissionsAsync();
     let finalStatus = existingStatus;
 
@@ -30,11 +31,14 @@ export class NotificationService {
     }
 
     if (Platform.OS === 'android') {
+      // On Android 8.0+, sound is set at the channel level.
+      // If soundUri is provided and NOT 'default', we pass it to the channel.
       await Notifications.setNotificationChannelAsync('reminders', {
         name: 'Reminders',
         importance: Notifications.AndroidImportance.HIGH,
         vibrationPattern: [0, 250, 250, 250],
         lightColor: '#FF231F7C',
+        sound: soundUri && soundUri !== 'default' ? soundUri : undefined,
       });
     }
 
@@ -44,8 +48,8 @@ export class NotificationService {
   /**
    * Alias for requestPermissions to match usage in components.
    */
-  static async setup() {
-    return this.requestPermissions();
+  static async setup(soundUri?: string) {
+    return this.requestPermissions(soundUri);
   }
 
   /**
@@ -58,7 +62,7 @@ export class NotificationService {
         title,
         body,
         data: { id },
-        sound: true,
+        sound: true, // This enables sound playback; Android will use the channel sound.
       },
       trigger: new Date(time) as any,
     });

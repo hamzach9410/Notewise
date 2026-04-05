@@ -1,6 +1,7 @@
 import { DB } from './dbAdapter';
 import { EncryptionService } from './encryptionService';
 import * as Crypto from 'expo-crypto';
+import * as Localization from 'expo-localization';
 
 
 export interface Reminder {
@@ -22,6 +23,8 @@ export interface Preferences {
   theme: 'light' | 'dark';
   notificationSound: boolean;
   useSystemSound: boolean;
+  notificationSoundUri?: string;
+  notificationSoundTitle?: string;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -135,7 +138,7 @@ export class StorageService {
 
   static async savePreferences(prefs: any): Promise<void> {
     const data = JSON.stringify(prefs);
-    await DB.save('preferences', { phoneNumber: prefs.phoneNumber, data });
+    await DB.save('preferences', { id: prefs.phoneNumber, phoneNumber: prefs.phoneNumber, data });
   }
 
   static async getPreferences(phoneNumber: string): Promise<any | undefined> {
@@ -144,14 +147,30 @@ export class StorageService {
     return typeof result.data === 'string' ? JSON.parse(result.data) : result;
   }
 
-  static defaultPreferences(phoneNumber: string): any {
+  /**
+   * Auto-detect system timezone using hardware localization strings.
+   * Based on USER request for "auto detect ho jaye jis country ka hai".
+   */
+  static getCurrentTimezone(): string {
+    try {
+      return Localization.getCalendars()[0]?.timeZone || 
+             Intl.DateTimeFormat().resolvedOptions().timeZone || 
+             'UTC';
+    } catch (e) {
+      return 'UTC';
+    }
+  }
+
+  static defaultPreferences(phoneNumber: string): Preferences {
     return {
       phoneNumber,
-      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      language: 'en-US',
+      timezone: this.getCurrentTimezone(),
+      language: Localization.getLocales()[0]?.languageCode || 'en-US',
       theme: 'light',
       notificationSound: true,
       useSystemSound: false,
+      notificationSoundUri: 'default',
+      notificationSoundTitle: 'Default System Tone',
     };
   }
 }

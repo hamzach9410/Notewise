@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, ActivityIndicator, StatusBar, Text, TouchableOpacity } from 'react-native';
+import { View, ActivityIndicator, Text, TouchableOpacity, useColorScheme } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import './src/theme/global.css';
 import { LoginScreen } from './src/components/LoginScreen';
 import { DashboardPage } from './src/components/DashboardPage';
@@ -49,12 +50,16 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { has
 }
 
 
+import { logger } from './src/utils/logger';
+
 // Core Application Entry Point
 
 export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [phoneNumber, setPhoneNumber] = useState<string | null>(null);
+  const [email, setEmail] = useState<string | null>(null);
+  const colorScheme = useColorScheme();
+  const isDark = colorScheme === 'dark';
 
   useEffect(() => {
     // Initial bootstrap: Check if session can be restored (unlocked)
@@ -68,10 +73,10 @@ export default function App() {
   const bootstrap = async () => {
     try {
       setIsLoading(true);
-      // Check for existing phone number to guide user to PIN screen
-      const lastPhone = await SecureStore.getItemAsync('last_used_phone');
-      if (lastPhone) {
-        setPhoneNumber(lastPhone);
+      // Check for existing session email
+      const lastEmail = await SecureStore.getItemAsync('last_used_email');
+      if (lastEmail) {
+        setEmail(lastEmail);
       }
     } catch (e) {
       console.error('Bootstrap error:', e);
@@ -80,10 +85,17 @@ export default function App() {
     }
   };
 
-  const handleLogin = (phone: string) => {
-    setPhoneNumber(phone);
-    setIsLoggedIn(true);
-    SecureStore.setItemAsync('last_used_phone', phone);
+  const handleLogin = async (userEmail: string) => {
+    try {
+      setEmail(userEmail);
+      // Wait for persistence to complete before switching UI
+      await SecureStore.setItemAsync('last_used_email', userEmail);
+      setIsLoggedIn(true);
+      logger.info('User session active for:', userEmail);
+    } catch (e) {
+      console.error('Login session transition failed:', e);
+      setIsLoggedIn(true); // Still proceed if possible, logger will capture failure
+    }
   };
 
   const handleLogout = () => {
@@ -94,18 +106,19 @@ export default function App() {
 
   if (isLoading) {
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'white' }}>
-        <ActivityIndicator size="large" color="#4f46e5" />
+      <View className={`flex-1 items-center justify-center ${isDark ? 'bg-[#09090b] dark' : 'bg-white'}`}>
+        <StatusBar style={isDark ? 'light' : 'dark'} />
+        <ActivityIndicator size="large" color="#8B5CF6" />
       </View>
     );
   }
 
   return (
     <ErrorBoundary>
-      <View style={{ flex: 1 }}>
-        <StatusBar barStyle="dark-content" />
-        {isLoggedIn && phoneNumber ? (
-          <DashboardPage phone={phoneNumber} onLogout={handleLogout} />
+      <View className={`flex-1 ${isDark ? 'bg-[#09090b] dark' : 'bg-white'}`}>
+        <StatusBar style={isDark ? 'light' : 'dark'} />
+        {isLoggedIn && email ? (
+          <DashboardPage phone={email} onLogout={handleLogout} />
         ) : (
           <LoginScreen onLogin={handleLogin} />
         )}

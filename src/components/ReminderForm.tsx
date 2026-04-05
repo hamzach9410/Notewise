@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, Platform } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, Platform, useColorScheme } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import DateTimePicker from '@react-native-community/datetimepicker';
 
@@ -13,6 +13,8 @@ interface ReminderFormProps {
  * Supports quick NLP input and a traditional date/category picker secondary view.
  */
 export const ReminderForm: React.FC<ReminderFormProps> = ({ onCancel, onSubmit }) => {
+  const colorScheme = useColorScheme();
+  const isDark = colorScheme === 'dark';
   const { t } = useTranslation();
   const [input, setInput] = useState('');
   const [showPicker, setShowPicker] = useState(false);
@@ -51,11 +53,11 @@ export const ReminderForm: React.FC<ReminderFormProps> = ({ onCancel, onSubmit }
     <ScrollView className="px-6 py-10" contentContainerStyle={{ paddingBottom: 40 }}>
       {/* Quick Input Section */}
       <View className="mb-8">
-        <Text className="text-xl font-bold text-gray-900 mb-6">{t('form.title')}</Text>
+        <Text className={`text-xl font-bold ${isDark ? 'text-white' : 'text-slate-900'} mb-6`}>{t('form.title')}</Text>
         
         <View className="mb-6">
-          <Text className="text-sm font-semibold text-gray-700 mb-2">{t('form.instructions.title')}</Text>
-          <Text className="text-xs text-gray-500 leading-5">
+          <Text className={`text-sm font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'} mb-2`}>{t('form.instructions.title')}</Text>
+          <Text className={`text-xs ${isDark ? 'text-aiSlate-400' : 'text-slate-500'} leading-5`}>
             {t('form.instructions.example1')}{'\n'}
             {t('form.instructions.example2')}{'\n'}
             {t('form.instructions.example3')}
@@ -64,12 +66,14 @@ export const ReminderForm: React.FC<ReminderFormProps> = ({ onCancel, onSubmit }
 
         <TextInput
           placeholder={t('form.placeholder')}
+          placeholderTextColor={isDark ? '#475569' : '#94a3b8'}
           value={input}
           onChangeText={setInput}
           multiline
           numberOfLines={2}
-          className="w-full h-24 bg-gray-50 border border-gray-200 rounded-2xl px-4 py-4 text-gray-900 text-lg"
+          className={`w-full h-24 ${isDark ? 'bg-white/5 border-white/10 text-white' : 'bg-white border-slate-200 text-slate-900 shadow-sm'} rounded-2xl px-4 py-4 text-lg border`}
           style={{ textAlignVertical: 'top' }}
+          selectionColor="#8B5CF6"
         />
       </View>
 
@@ -79,16 +83,16 @@ export const ReminderForm: React.FC<ReminderFormProps> = ({ onCancel, onSubmit }
           <TouchableOpacity
             onPress={handleQuickSubmit}
             disabled={!input.trim()}
-            className={`w-full h-14 rounded-xl items-center justify-center ${!input.trim() ? 'bg-gray-300' : 'bg-indigo-600 shadow-lg shadow-indigo-300'}`}
+            className={`w-full h-14 rounded-xl items-center justify-center ${!input.trim() ? (isDark ? 'bg-white/5' : 'bg-slate-200') : 'bg-aiPurple shadow-lg shadow-aiPurple/30'}`}
           >
-            <Text className="text-white text-lg font-bold">{t('form.quick_create')}</Text>
+            <Text className={`text-lg font-bold ${!input.trim() ? (isDark ? 'text-white/20' : 'text-slate-400') : 'text-white'}`}>{t('form.quick_create')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             onPress={() => setShowPicker(true)}
-            className="w-full h-14 border border-gray-200 rounded-xl items-center justify-center"
+            className={`w-full h-14 border ${isDark ? 'border-white/10 bg-white/5' : 'border-slate-200 bg-white shadow-sm'} rounded-xl items-center justify-center`}
           >
-            <Text className="text-gray-600 font-semibold">{t('form.customize')}</Text>
+            <Text className={`${isDark ? 'text-aiPurple-light' : 'text-aiPurple'} font-bold`}>{t('form.customize')}</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -101,10 +105,10 @@ export const ReminderForm: React.FC<ReminderFormProps> = ({ onCancel, onSubmit }
                 <TouchableOpacity
                   key={cat.id}
                   onPress={() => setCategory(cat.id)}
-                  className={`w-[48%] h-14 rounded-xl border mb-3 flex-row items-center px-4 ${category === cat.id ? 'bg-indigo-50 border-indigo-500' : 'bg-white border-gray-200'}`}
+                  className={`w-[48%] h-14 rounded-xl border mb-3 flex-row items-center px-4 ${category === cat.id ? 'bg-aiPurple/10 border-aiPurple' : (isDark ? 'bg-white/5 border-white/10' : 'bg-white border-slate-200 shadow-sm')}`}
                 >
                   <Text className="text-xl mr-2">{cat.emoji}</Text>
-                  <Text className={`font-semibold ${category === cat.id ? 'text-indigo-700' : 'text-gray-600'}`}>
+                  <Text className={`font-bold ${category === cat.id ? (isDark ? 'text-aiPurple-light' : 'text-aiPurple') : (isDark ? 'text-aiSlate-400' : 'text-slate-500')}`}>
                     {cat.title}
                   </Text>
                 </TouchableOpacity>
@@ -137,16 +141,16 @@ export const ReminderForm: React.FC<ReminderFormProps> = ({ onCancel, onSubmit }
             <TouchableOpacity
               onPress={handlePickerSubmit}
               disabled={!input.trim()}
-              className={`w-full h-14 rounded-xl items-center justify-center ${!input.trim() ? 'bg-gray-300' : 'bg-green-600 shadow-lg shadow-green-300'}`}
+              className={`w-full h-14 rounded-xl items-center justify-center ${!input.trim() ? (isDark ? 'bg-white/5' : 'bg-slate-200') : 'bg-aiPurple shadow-lg shadow-aiPurple/30'}`}
             >
               <Text className="text-white text-lg font-bold">{t('form.confirm')}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               onPress={() => setShowPicker(false)}
-              className="w-full h-14 border border-gray-200 rounded-xl items-center justify-center"
+              className={`w-full h-14 border ${isDark ? 'border-white/10 bg-white/5' : 'border-slate-200 bg-white'} rounded-xl items-center justify-center`}
             >
-              <Text className="text-gray-600 font-semibold">{t('form.back')}</Text>
+              <Text className={`${isDark ? 'text-slate-400' : 'text-slate-500'} font-bold`}>{t('form.back')}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -156,7 +160,7 @@ export const ReminderForm: React.FC<ReminderFormProps> = ({ onCancel, onSubmit }
         onPress={onCancel}
         className="mt-6 h-14 items-center justify-center"
       >
-        <Text className="text-red-500 font-semibold">{t('form.discard')}</Text>
+        <Text className="text-red-500 font-bold uppercase tracking-widest text-xs">{t('form.discard')}</Text>
       </TouchableOpacity>
     </ScrollView>
   );

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, SafeAreaView, ActivityIndicator, Alert, Modal, StatusBar } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, SafeAreaView, ActivityIndicator, Alert, Modal, StatusBar, useColorScheme } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { StorageService, Reminder } from '../services/storageService';
 import { NotificationService } from '../services/notificationService';
@@ -8,22 +8,19 @@ import { ReminderList } from './ReminderList';
 import { SettingsPage } from './SettingsPage';
 import { VoiceInput } from './VoiceInput';
 import { NLPParser, ParsedReminder } from '../services/nlpParser';
-import { MessagingService } from '../services/messagingService';
 import { CalendarService } from '../services/calendarService';
 
 import { BlurView } from 'expo-blur';
-import { LucideIcon, Mic, Plus, Settings, Trash2, CheckCircle2, Calendar, LayoutDashboard } from 'lucide-react-native';
+import { LucideIcon, Mic, Plus, Settings, Calendar, LayoutDashboard, Bell } from 'lucide-react-native';
 
 interface DashboardPageProps {
   phone: string;
   onLogout: () => void;
 }
 
-/**
- * Main dashboard for the Client-Side AI Reminder app.
- * Orchestrates reminder creation, management, and settings.
- */
 export const DashboardPage: React.FC<DashboardPageProps> = ({ phone, onLogout }) => {
+  const colorScheme = useColorScheme();
+  const isDark = colorScheme === 'dark';
   const { t } = useTranslation();
   const [reminders, setReminders] = useState<Reminder[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -32,7 +29,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ phone, onLogout })
   const [filter, setFilter] = useState<Reminder['status'] | 'all'>('scheduled');
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
 
-  // Generate an interactive timeline (14 days)
   const timelineDates = useMemo(() => {
     const dates = [];
     const today = new Date();
@@ -44,20 +40,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ phone, onLogout })
     return dates;
   }, []);
 
-  const displayReminders = useMemo(() => {
-    if (!selectedDate) return reminders;
-    return reminders.filter((r) => {
-      const d = new Date(r.scheduledTime);
-      return d.toDateString() === selectedDate.toDateString();
-    });
-  }, [reminders, selectedDate]);
-
-  // Load reminders on mount and whenever a change occurs
   const loadReminders = useCallback(async () => {
     try {
       setIsLoading(true);
       const data = await StorageService.getReminders(filter === 'all' ? undefined : filter);
-      // Sort by scheduled time
       setReminders(data.sort((a, b) => a.scheduledTime - b.scheduledTime));
     } catch (error) {
       console.error('Failed to load reminders:', error);
@@ -68,9 +54,25 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ phone, onLogout })
 
   useEffect(() => {
     loadReminders();
-    // Setup notifications permissions
     NotificationService.setup();
   }, [loadReminders]);
+
+  // Grouped reminders for the "Today" section
+  const groupedReminders = useMemo(() => {
+    const today = new Date().toDateString();
+    const todayReminders = reminders.filter(r => new Date(r.scheduledTime).toDateString() === today);
+    const upcomingReminders = reminders.filter(r => {
+      const d = new Date(r.scheduledTime);
+      return d.toDateString() !== today && d.getTime() > Date.now();
+    });
+    
+    return { today: todayReminders, upcoming: upcomingReminders };
+  }, [reminders]);
+
+  const displayReminders = useMemo(() => {
+    if (!selectedDate) return reminders;
+    return reminders.filter((r) => new Date(r.scheduledTime).toDateString() === selectedDate.toDateString());
+  }, [reminders, selectedDate]);
 
   const handleCreateReminder = async (text: string, manualTime?: Date, manualCategory?: string) => {
     try {
@@ -79,7 +81,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ phone, onLogout })
       const category = (manualCategory as Reminder['category']) || parsed.category;
 
       if (parsed.requiresConfirmation && !manualTime) {
-        // High ambiguity - ask user to confirm or edit
         Alert.alert(
           t('form.confirm'),
           `Set: "${parsed.title}"\nFor: ${scheduledTime.toLocaleString()}\nCategory: ${t(`categories.${category}`)}?`,
@@ -105,33 +106,16 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ phone, onLogout })
   };
 
   const saveReminder = async (title: string, time: number, category: Reminder['category']) => {
-    const id = await StorageService.saveReminder({
-      title,
-      scheduledTime: time,
-      category,
-      status: 'scheduled',
-    });
-
-    // Schedule native notification
+    const id = await StorageService.saveReminder({ title, scheduledTime: time, category, status: 'scheduled' });
     await NotificationService.schedule(id, `Reminder: ${title}`, `Scheduled for ${new Date(time).toLocaleTimeString()}`, new Date(time));
-    
-    // Sync to device calendar (Google Calendar bridge)
     await CalendarService.syncReminder(title, time);
-    
     await loadReminders();
   };
 
   const handleDeleteReminder = async (id: string) => {
     Alert.alert(t('dashboard.delete_title'), t('dashboard.delete_confirmation'), [
       { text: t('dashboard.cancel'), style: 'cancel' },
-      { 
-        text: t('dashboard.delete'), 
-        style: 'destructive',
-        onPress: async () => {
-          await StorageService.deleteReminder(id);
-          await loadReminders();
-        }
-      }
+      { text: t('dashboard.delete'), style: 'destructive', onPress: async () => { await StorageService.deleteReminder(id); await loadReminders(); } }
     ]);
   };
 
@@ -141,79 +125,54 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ phone, onLogout })
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-aiSlate-900">
-      <StatusBar barStyle="light-content" />
+    <SafeAreaView className={`flex-1 ${isDark ? 'bg-aiSlate-900' : 'bg-slate-50'}`}>
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
       
-      {/* Premium Header */}
-      <View className="px-6 pt-10 pb-6 flex-row justify-between items-center">
+      {/* Premium Header - Improved Alignment */}
+      <View className="px-6 pt-12 pb-6 flex-row justify-between items-center">
         <View>
-          <Text className="text-sm font-bold text-aiPurple-light uppercase tracking-[0.2em] mb-1">{t('dashboard.title')}</Text>
-          <Text className="text-4xl font-black text-white tracking-tight">Vault</Text>
+          <Text className={`text-[10px] font-black ${isDark ? 'text-aiPurple-light' : 'text-aiPurple'} uppercase tracking-[0.3em] mb-1`}>{t('dashboard.title')}</Text>
+          <Text className={`text-4xl font-black ${isDark ? 'text-white' : 'text-slate-900'} tracking-tight`}>Vault</Text>
         </View>
         <TouchableOpacity 
           onPress={() => setIsSettingsVisible(true)}
           activeOpacity={0.7}
-          className="w-14 h-14 bg-white/5 rounded-full items-center justify-center border border-white/10"
+          className={`w-14 h-14 ${isDark ? 'bg-white/5 border-white/10' : 'bg-white border-slate-200 shadow-sm'} rounded-[20px] items-center justify-center border`}
         >
-          <Settings color="#8b5cf6" size={24} />
+          <Settings color={isDark ? "#a78bfa" : "#8b5cf6"} size={22} />
         </TouchableOpacity>
       </View>
 
-      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-        {/* Statistics Cards with Glossy Effect */}
+      <ScrollView className="flex-1" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 160 }}>
+        {/* Statistics Cards - Premium Alignment */}
         <View className="px-6 py-4 flex-row justify-between">
-          <View className="bg-aiPurple p-6 rounded-[32px] w-[48%] border border-aiPurple-light/30">
-            <Text className="text-aiPurple-100 text-xs font-bold uppercase tracking-widest mb-3 leading-tight">{t('dashboard.scheduled')}</Text>
+          <View className="bg-aiPurple p-6 rounded-[32px] w-[48%] border border-aiPurple-light/30 shadow-2xl shadow-aiPurple/40">
+            <Text className="text-aiPurple-100 text-[10px] font-black uppercase tracking-widest mb-3">{t('dashboard.scheduled')}</Text>
             <View className="flex-row items-baseline">
-              <Text className="text-5xl font-black text-white leading-none">
-                {reminders.filter(r => r.status === 'scheduled').length}
-              </Text>
-              <Text className="text-sm text-aiPurple-200 ml-2 font-bold tracking-wide">jobs</Text>
+              <Text className="text-5xl font-black text-white">{groupedReminders.today.length + groupedReminders.upcoming.length}</Text>
+              <Text className="text-xs text-aiPurple-200 ml-2 font-bold">jobs</Text>
             </View>
           </View>
           
-          <View className="bg-white/5 p-6 rounded-[32px] w-[48%] border border-white/10">
-            <Text className="text-aiSlate-400 text-xs font-bold uppercase tracking-widest mb-3 leading-tight">{t('dashboard.completed')}</Text>
+          <View className={`${isDark ? 'bg-white/5 border-white/10' : 'bg-white border-slate-200 shadow-sm'} p-6 rounded-[32px] w-[48%] border`}>
+            <Text className={`${isDark ? 'text-aiSlate-400' : 'text-slate-500'} text-[10px] font-black uppercase tracking-widest mb-3`}>{t('dashboard.completed')}</Text>
             <View className="flex-row items-baseline">
-              <Text className="text-5xl font-black text-white leading-none">
-                {reminders.filter(r => r.status === 'done').length}
-              </Text>
-              <Text className="text-sm text-aiSlate-500 ml-2 font-bold tracking-wide">done</Text>
+              <Text className={`text-5xl font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>{reminders.filter(r => r.status === 'done').length}</Text>
+              <Text className={`text-xs ${isDark ? 'text-aiSlate-500' : 'text-slate-400'} ml-2 font-bold`}>done</Text>
             </View>
           </View>
         </View>
 
-        {/* Dynamic Filter Section */}
-        <View className="px-6 mt-6 mb-4">
-          <View className="flex-row bg-white/5 p-1 rounded-3xl border border-white/5">
-            {['scheduled', 'all', 'done'].map((btn) => (
-              <TouchableOpacity
-                key={btn}
-                onPress={() => {
-                  setFilter(btn as Reminder['status'] | 'all');
-                  if (btn === 'all') setSelectedDate(null);
-                }}
-                activeOpacity={0.8}
-                className={`flex-1 py-3 rounded-2xl items-center ${filter === btn ? 'bg-aiSlate-800 border border-white/10' : 'bg-transparent'}`}
-              >
-                <Text className={`capitalize text-[10px] font-black tracking-widest ${filter === btn ? 'text-white' : 'text-aiSlate-500'}`}>
-                  {t(`dashboard.filters.${btn}`)}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-
-        {/* Timeline Component */}
-        <View className="mb-8">
-          <View className="px-6 flex-row justify-between items-center mb-3">
+        {/* Timeline Component - Standardized */}
+        <View className="my-8">
+          <View className="px-6 flex-row justify-between items-center mb-4">
              <View className="flex-row items-center">
                <Calendar size={14} color="#64748b" className="mr-2" />
-               <Text className="text-xs font-black text-aiSlate-400 uppercase tracking-[0.2em]">Timeline</Text>
+               <Text className="text-[10px] font-black text-aiSlate-400 uppercase tracking-[0.2em]">Timeline</Text>
              </View>
              {selectedDate && (
-               <TouchableOpacity onPress={() => setSelectedDate(null)}>
-                 <Text className="text-[10px] font-bold text-aiPurple-light bg-aiPurple/10 px-3 py-1.5 rounded-full uppercase tracking-widest border border-aiPurple-light/20">All Time</Text>
+               <TouchableOpacity onPress={() => setSelectedDate(null)} className="bg-aiPurple/10 px-3 py-1 rounded-full border border-aiPurple/20">
+                 <Text className="text-[10px] font-black text-aiPurple uppercase tracking-widest">Clear Filter</Text>
                </TouchableOpacity>
              )}
           </View>
@@ -226,96 +185,106 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ phone, onLogout })
                   key={index}
                   onPress={() => setSelectedDate(date)}
                   activeOpacity={0.7}
-                  className={`items-center justify-center rounded-[24px] px-4 py-5 mr-3 border ${isSelected ? 'bg-aiPurple border-aiPurple-light/50' : (isToday ? 'bg-white/10 border-white/20' : 'bg-transparent border-white/5')}`}
+                  className={`items-center justify-center rounded-[24px] px-5 py-6 mr-3 border ${isSelected ? 'bg-aiPurple border-aiPurple-light/50 shadow-xl shadow-aiPurple/30' : (isToday ? (isDark ? 'bg-white/10 border-white/20' : 'bg-white border-slate-200 shadow-sm') : (isDark ? 'bg-transparent border-white/5' : 'bg-slate-100/50 border-slate-200/50'))}`}
                 >
                   <Text className={`text-[10px] font-bold uppercase tracking-widest mb-2 ${isSelected ? 'text-aiPurple-100' : 'text-aiSlate-500'}`}>
                     {date.toLocaleDateString('en-US', { weekday: 'short' })}
                   </Text>
-                  <Text className={`text-2xl font-black ${isSelected ? 'text-white' : 'text-aiSlate-300'}`}>
+                  <Text className={`text-2xl font-black ${isSelected ? 'text-white' : (isDark ? 'text-aiSlate-300' : 'text-slate-800')}`}>
                     {date.getDate()}
                   </Text>
-                  {isToday && !isSelected && (
-                    <View className="w-1.5 h-1.5 rounded-full bg-aiPurple-light mt-2" />
-                  )}
                 </TouchableOpacity>
               );
             })}
           </ScrollView>
         </View>
 
-        {/* Main List Section */}
-        <View className="px-6 pb-44">
-          <View className="flex-row justify-between items-center mb-6 pl-2">
-             <View className="flex-row items-center">
-                <LayoutDashboard size={14} color="#64748b" className="mr-2" />
-                <Text className="text-xs font-black text-aiSlate-400 uppercase tracking-[0.2em]">{selectedDate ? 'Filtered Tasks' : 'Upcoming'}</Text>
-             </View>
-             <View className="bg-aiPurple/10 px-3 py-1 rounded-full border border-aiPurple-light/20">
-               <Text className="text-[10px] font-bold text-aiPurple-light">{displayReminders.length} Active</Text>
-             </View>
+        {/* Today Section - USER Request */}
+        {!selectedDate && groupedReminders.today.length > 0 && (
+          <View className="px-6 mb-8">
+            <View className="flex-row items-center mb-4 ml-1">
+              <View className="w-2 h-2 rounded-full bg-aiPurple mr-3 shadow-lg shadow-aiPurple" />
+              <Text className="text-sm font-black text-slate-800 dark:text-white uppercase tracking-widest">{t('dashboard.today') || 'Today'}</Text>
+            </View>
+            <View className={`p-1 rounded-[32px] ${isDark ? 'bg-white/5 border-white/5' : 'bg-white border-slate-200 shadow-sm'} border`}>
+              <ReminderList 
+                reminders={groupedReminders.today} 
+                onDelete={handleDeleteReminder} 
+                onMarkDone={handleMarkDone}
+              />
+            </View>
+          </View>
+        )}
+
+        {/* Regular List Section */}
+        <View className="px-6">
+          <View className="flex-row items-center mb-4 ml-1">
+            <LayoutDashboard size={14} color="#64748b" className="mr-3" />
+            <Text className={`text-[10px] font-black ${isDark ? 'text-aiSlate-400' : 'text-slate-500'} uppercase tracking-[0.2em]`}>
+              {selectedDate ? 'Filtered Tasks' : (groupedReminders.today.length > 0 ? 'Upcoming' : 'All Tasks')}
+            </Text>
           </View>
           
           {isLoading ? (
-            <View className="items-center py-20">
-              <ActivityIndicator color="#8b5cf6" size="large" />
-            </View>
+            <ActivityIndicator color="#8b5cf6" size="large" className="mt-10" />
           ) : (
             <ReminderList 
-              reminders={displayReminders} 
+              reminders={selectedDate ? displayReminders : groupedReminders.upcoming} 
               onDelete={handleDeleteReminder} 
               onMarkDone={handleMarkDone}
             />
           )}
+          
+          {(!selectedDate && groupedReminders.today.length === 0 && groupedReminders.upcoming.length === 0) && (
+            <View className="items-center py-20">
+              <Text className="text-aiSlate-500 font-bold italic tracking-wide">No alerts found in the Vault.</Text>
+            </View>
+          )}
         </View>
       </ScrollView>
 
-      {/* Premium Floating Navigation / Action Bar */}
+      {/* Floating Action Bar - Glassmorphism */}
       <View className="absolute bottom-10 left-6 right-6">
-        <BlurView intensity={80} tint="dark" className="w-full h-20 rounded-[32px] border border-white/10 flex-row items-center px-4 overflow-hidden">
+        <BlurView intensity={80} tint={isDark ? "dark" : "light"} className={`w-full h-20 rounded-[32px] border ${isDark ? 'border-white/10' : 'border-slate-200'} flex-row items-center px-4 overflow-hidden shadow-2xl`}>
           <TouchableOpacity 
             onPress={() => setIsFormVisible(true)}
             activeOpacity={0.8}
-            className="flex-1 h-14 bg-white/5 rounded-2xl flex-row items-center px-5"
+            className={`flex-1 h-14 ${isDark ? 'bg-white/5' : 'bg-slate-100'} rounded-2xl flex-row items-center px-6`}
           >
-            <Mic color="#a78bfa" size={20} className="mr-3" />
-            <Text className="text-white/60 font-bold tracking-wide text-base">{t('dashboard.new_reminder_placeholder')}</Text>
+            <Mic color={isDark ? "#a78bfa" : "#8b5cf6"} size={20} className="mr-3" />
+            <Text className={`${isDark ? 'text-white/40' : 'text-slate-400'} font-bold tracking-wide text-base`}>{t('dashboard.new_reminder_placeholder')}</Text>
           </TouchableOpacity>
           
           <TouchableOpacity 
             onPress={() => setIsFormVisible(true)}
             activeOpacity={0.8}
-            className="w-14 h-14 bg-aiPurple rounded-2xl items-center justify-center ml-4 border border-aiPurple-light/30"
-            style={{ shadowColor: '#8b5cf6', shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.4, shadowRadius: 20, elevation: 15 }}
+            className="w-14 h-14 bg-aiPurple rounded-2xl items-center justify-center ml-4 border border-aiPurple-light/30 shadow-2xl shadow-aiPurple/40"
           >
-            <Plus color="white" size={30} />
+            <Plus color="white" size={28} />
           </TouchableOpacity>
         </BlurView>
       </View>
 
-      {/* Forms & Modal */}
-
+      {/* Modals */}
       <Modal visible={isFormVisible} animationType="slide" transparent={true}>
-        <View className="flex-1 bg-aiSlate-900/95">
+        <View className={`flex-1 ${isDark ? 'bg-aiSlate-900/98' : 'bg-white'}`}>
           <SafeAreaView className="flex-1">
-            <ReminderForm 
-              onCancel={() => setIsFormVisible(false)} 
-              onSubmit={handleCreateReminder}
-            />
-            <View className="px-6 pb-10">
-              <VoiceInput onReminder={(parsed: ParsedReminder) => handleCreateReminder(parsed.title)} />
+            <ReminderForm onCancel={() => setIsFormVisible(false)} onSubmit={handleCreateReminder} />
+            <View className="px-6 pb-12">
+              <VoiceInput onReminder={(p) => handleCreateReminder(p.title)} />
             </View>
           </SafeAreaView>
         </View>
       </Modal>
 
       <Modal visible={isSettingsVisible} animationType="fade" transparent={true}>
-        <View className="flex-1 bg-aiSlate-900">
+        <View className={`flex-1 ${isDark ? 'bg-aiSlate-900' : 'bg-slate-50'}`}>
           <SafeAreaView className="flex-1">
-            <View className="flex-row items-center px-6 py-6 border-b border-white/10">
-             <TouchableOpacity onPress={() => setIsSettingsVisible(false)} className="bg-white/5 p-3 rounded-2xl border border-white/10">
-                <Text className="text-aiPurple-light font-bold text-lg leading-none">←</Text>
-             </TouchableOpacity>
-             <Text className="text-2xl font-bold ml-6 text-white tracking-tight">{t('settings.title')}</Text>
+            <View className={`flex-row items-center px-6 pt-6 pb-4 border-b ${isDark ? 'border-white/5' : 'border-slate-100'}`}>
+              <TouchableOpacity onPress={() => setIsSettingsVisible(false)} className={`w-12 h-12 ${isDark ? 'bg-white/5 border-white/10' : 'bg-white border-slate-200 shadow-sm'} rounded-xl border items-center justify-center`}>
+                <Text className={`${isDark ? 'text-aiPurple-light' : 'text-aiPurple'} font-bold text-xl`}>←</Text>
+              </TouchableOpacity>
+              <Text className={`text-2xl font-black ml-6 ${isDark ? 'text-white' : 'text-slate-900'} tracking-tight`}>{t('settings.title')}</Text>
             </View>
             <SettingsPage phone={phone} onLogout={onLogout} />
           </SafeAreaView>

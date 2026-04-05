@@ -43,8 +43,19 @@
         "USE_FINGERPRINT",
         "RECEIVE_BOOT_COMPLETED",
         "WAKE_LOCK",
-        "SCHEDULE_EXACT_ALARM"
-      ]
+        "SCHEDULE_EXACT_ALARM",
+        "RECORD_AUDIO",
+        "POST_NOTIFICATIONS"
+      ],
+      "statusBar": {
+        "translucent": true,
+        "style": "light",
+        "backgroundColor": "#00000000"
+      },
+      "navigationBar": {
+        "backgroundColor": "#09090b",
+        "buttonColor": "light"
+      }
     },
     "web": {
       "bundler": "metro",
@@ -62,8 +73,7 @@
           "icon": "./assets/images/icon.png",
           "color": "#ffffff"
         }
-      ],
-      "expo-localization"
+      ]
     ]
   }
 }

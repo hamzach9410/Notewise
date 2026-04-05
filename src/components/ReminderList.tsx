@@ -1,8 +1,9 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, FlatList, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, FlatList, Alert, useColorScheme } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Reminder, StorageService } from '../services/storageService';
 import { MessagingService } from '../services/messagingService';
+import { Trash2, CheckCircle2, MessageSquare, Clock, AlertTriangle } from 'lucide-react-native';
 
 interface ReminderListProps {
   reminders: Reminder[];
@@ -10,46 +11,23 @@ interface ReminderListProps {
   onMarkDone: (id: string) => void;
 }
 
-const CATEGORY_STYLES: Record<string, { emoji: string; bg: string; text: string; iconBg: string }> = {
-  work: { emoji: '💼', bg: 'bg-aiBlue-light/10', text: 'text-aiBlue-dark', iconBg: 'bg-aiBlue' },
-  health: { emoji: '🏥', bg: 'bg-red-50', text: 'text-red-600', iconBg: 'bg-red-500' },
-  personal: { emoji: '📌', bg: 'bg-aiPurple-light/10', text: 'text-aiPurple-dark', iconBg: 'bg-aiPurple' },
-  finance: { emoji: '💰', bg: 'bg-amber-50', text: 'text-amber-700', iconBg: 'bg-amber-500' },
-};
-
-/**
- * High-performance list for displaying reminders.
- * Categorized and sorted with quick-action sync buttons for WhatsApp/Email.
- */
 export const ReminderList: React.FC<ReminderListProps> = ({ reminders, onDelete, onMarkDone }) => {
+  const colorScheme = useColorScheme();
+  const isDark = colorScheme === 'dark';
   const { t } = useTranslation();
+
+  const CATEGORY_STYLES: Record<string, { emoji: string; color: string; iconBg: string; labelBg: string }> = {
+    work: { emoji: '💼', color: '#3b82f6', iconBg: 'bg-blue-500', labelBg: 'bg-blue-500/10' },
+    health: { emoji: '🏥', color: '#ef4444', iconBg: 'bg-red-500', labelBg: 'bg-red-500/10' },
+    personal: { emoji: '📌', color: '#8b5cf6', iconBg: 'bg-aiPurple', labelBg: 'bg-aiPurple/10' },
+    finance: { emoji: '💰', color: '#f59e0b', iconBg: 'bg-amber-500', labelBg: 'bg-amber-500/10' },
+  };
 
   const handleWhatsAppSync = async (reminder: Reminder) => {
     try {
-      const prefs = await StorageService.getPreferences('default');
-      if (!prefs?.phoneNumber) {
-        Alert.alert(t('dashboard.setup_required'), t('dashboard.whatsapp_setup_desc'));
-        return;
-      }
-      const message = `⏰ AIReminder: ${reminder.title}\nTime: ${new Date(reminder.scheduledTime).toLocaleString()}`;
-      await MessagingService.sendWhatsAppNotification(prefs.phoneNumber, message);
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const handleEmailSync = async (reminder: Reminder) => {
-    try {
-      const prefs = await StorageService.getPreferences('default');
-      if (!prefs?.email) {
-        Alert.alert(t('dashboard.setup_required'), t('dashboard.email_setup_desc'));
-        return;
-      }
-      await MessagingService.sendEmailNotification(
-        prefs.email, 
-        `Reminder: ${reminder.title}`, 
-        `Your reminder for ${new Date(reminder.scheduledTime).toLocaleString()} is ready.`
-      );
+      const prefs = await StorageService.getPreferences(reminder.id); // Placeholder logic
+      const message = `⏰ NoteWise Vault: ${reminder.title}\nTime: ${new Date(reminder.scheduledTime).toLocaleString()}`;
+      await MessagingService.sendWhatsAppNotification('default', message);
     } catch (e) {
       console.error(e);
     }
@@ -58,31 +36,31 @@ export const ReminderList: React.FC<ReminderListProps> = ({ reminders, onDelete,
   const renderItem = ({ item }: { item: Reminder }) => {
     const style = CATEGORY_STYLES[item.category] || CATEGORY_STYLES.personal;
     const isOverdue = item.scheduledTime < Date.now() && item.status === 'scheduled';
+    const isDone = item.status === 'done';
 
     return (
-      <View key={item.id} className="bg-white/5 rounded-[32px] mb-5 p-6 border border-white/10" style={{
-        shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.2, shadowRadius: 15, elevation: 8
-      }}>
-        <View className="flex-row items-start justify-between mb-5">
+      <View key={item.id} className={`${isDark ? 'bg-white/5 border-white/10' : 'bg-white border-slate-200 shadow-sm'} rounded-[32px] mb-4 p-5 border`}>
+        <View className="flex-row items-start justify-between mb-4">
           <View className="flex-row items-center flex-1">
-            <View className={`w-14 h-14 rounded-[20px] ${style.iconBg} items-center justify-center mr-4 opacity-90`} style={{
-              shadowColor: item.category === 'personal' ? '#8b5cf6' : '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.4, shadowRadius: 8
+            <View className={`w-12 h-12 rounded-[20px] ${style.iconBg} items-center justify-center mr-4 border border-white/20`} style={{
+              shadowColor: style.color, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8
             }}>
-              <Text className="text-2xl">{style.emoji}</Text>
+              <Text className="text-xl">{style.emoji}</Text>
             </View>
             <View className="flex-1 pr-2">
-              <View className="flex-row items-center mb-1.5">
-                <Text className={`text-[10px] font-bold uppercase tracking-widest ${style.text} mr-2 opacity-90`}>
+              <View className="flex-row items-center mb-1">
+                <Text className={`text-[10px] font-black uppercase tracking-widest mr-3`} style={{ color: style.color }}>
                   {t(`categories.${item.category}`)}
                 </Text>
                 {isOverdue && (
-                  <View className="bg-red-500/20 px-2.5 py-1 rounded-full border border-red-500/30">
-                    <Text className="text-red-400 text-[9px] font-black uppercase tracking-widest">{t('dashboard.overdue')}</Text>
+                  <View className="bg-red-500/10 px-2 py-0.5 rounded-full border border-red-500/20 flex-row items-center">
+                    <AlertTriangle size={8} color="#ef4444" className="mr-1" />
+                    <Text className="text-red-500 text-[8px] font-black uppercase tracking-tighter">Overdue</Text>
                   </View>
                 )}
               </View>
               <Text 
-                className={`text-xl font-bold leading-tight tracking-tight ${item.status === 'done' ? 'text-aiSlate-500 line-through' : 'text-white'}`}
+                className={`text-lg font-bold leading-tight tracking-tight ${isDone ? (isDark ? 'text-aiSlate-600' : 'text-slate-300') : (isDark ? 'text-white' : 'text-slate-900')} ${isDone ? 'line-through' : ''}`}
                 numberOfLines={2}
               >
                 {item.title}
@@ -90,46 +68,38 @@ export const ReminderList: React.FC<ReminderListProps> = ({ reminders, onDelete,
             </View>
           </View>
 
-          <View className="flex-row space-x-2">
-            <TouchableOpacity
-              onPress={() => handleWhatsAppSync(item)}
-              activeOpacity={0.7}
-              className="w-12 h-12 bg-green-500/10 rounded-[20px] items-center justify-center border border-green-500/20"
-            >
-              <Text className="text-xl">💬</Text>
-            </TouchableOpacity>
-          </View>
+          <TouchableOpacity
+            onPress={() => handleWhatsAppSync(item)}
+            className={`w-10 h-10 ${isDark ? 'bg-green-500/10 border-green-500/20' : 'bg-green-50 border-green-100'} rounded-2xl items-center justify-center border`}
+          >
+            <MessageSquare size={16} color="#22c55e" />
+          </TouchableOpacity>
         </View>
 
-        <View className="flex-row items-center justify-between border-t border-white/5 pt-5">
-          <View className="flex-row items-center bg-white/5 px-3 py-1.5 rounded-xl border border-white/5">
-            <Text className="text-sm mr-2 opacity-80">🕒</Text>
-            <Text className="text-xs text-aiSlate-300 font-semibold tracking-wide">
-              {new Date(item.scheduledTime).toLocaleString([], { 
-                weekday: 'short', month: 'short', day: 'numeric', 
-                hour: '2-digit', minute: '2-digit' 
-              })}
+        <View className={`flex-row items-center justify-between border-t ${isDark ? 'border-white/5' : 'border-slate-50'} pt-4`}>
+          <View className={`flex-row items-center ${isDark ? 'bg-white/5 border-white/5' : 'bg-slate-50 border-slate-100'} px-3 py-1.5 rounded-2xl border`}>
+            <Clock size={12} color={isDark ? "#94a3b8" : "#64748b"} className="mr-2" />
+            <Text className={`text-[10px] ${isDark ? 'text-aiSlate-400' : 'text-slate-600'} font-black uppercase tracking-widest`}>
+              {new Date(item.scheduledTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
             </Text>
           </View>
 
           <View className="flex-row items-center">
-            {item.status === 'scheduled' && (
+            {!isDone && (
               <TouchableOpacity
                 onPress={() => onMarkDone(item.id)}
-                activeOpacity={0.7}
-                className="px-6 h-10 bg-aiPurple rounded-xl items-center justify-center mr-3 border border-aiPurple-light/30"
-                style={{ shadowColor: '#8b5cf6', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.4, shadowRadius: 8 }}
+                className="h-10 px-5 bg-aiPurple rounded-[18px] items-center justify-center mr-3 border border-aiPurple-light/30 shadow-lg shadow-aiPurple/30"
               >
-                <Text className="text-white text-xs font-bold tracking-widest uppercase px-1">{t('dashboard.filters.done')}</Text>
+                <CheckCircle2 color="white" size={16} className="mr-2" />
+                <Text className="text-white text-[10px] font-black uppercase tracking-widest">{t('dashboard.filters.done')}</Text>
               </TouchableOpacity>
             )}
             
             <TouchableOpacity
               onPress={() => onDelete(item.id)}
-              activeOpacity={0.6}
-              className="w-10 h-10 bg-red-500/10 rounded-xl items-center justify-center border border-red-500/20"
+              className={`w-10 h-10 ${isDark ? 'bg-white/5 border-white/10' : 'bg-white border-slate-200'} rounded-[18px] items-center justify-center border`}
             >
-               <Text className="text-red-400 font-black text-lg">×</Text>
+              <Trash2 size={16} color={isDark ? "#f87171" : "#ef4444"} />
             </TouchableOpacity>
           </View>
         </View>
@@ -144,14 +114,11 @@ export const ReminderList: React.FC<ReminderListProps> = ({ reminders, onDelete,
       keyExtractor={(item) => item.id}
       scrollEnabled={false}
       ListEmptyComponent={() => (
-        <View className="items-center justify-center py-20 bg-white/5 rounded-4xl border border-white/5 border-dashed mt-4">
-          <View className="w-20 h-20 bg-aiSlate-800 rounded-full items-center justify-center mb-6 border border-white/10" style={{ shadowColor: '#000', shadowOffset: { width:0, height:10 }, shadowOpacity:0.3, shadowRadius:15 }}>
-            <Text className="text-4xl opacity-80">📭</Text>
+        <View className="items-center justify-center py-16 opacity-60">
+          <View className="w-16 h-16 bg-slate-100 dark:bg-aiSlate-800 rounded-full items-center justify-center mb-4 border border-dashed border-slate-300 dark:border-white/10">
+            <Text className="text-2xl">📪</Text>
           </View>
-          <Text className="text-2xl font-bold text-white tracking-tight">{t('dashboard.empty.title')}</Text>
-          <Text className="text-sm text-aiSlate-500 mt-3 text-center px-10 leading-relaxed">
-            {t('dashboard.empty.description')}
-          </Text>
+          <Text className="text-sm font-black text-aiSlate-500 uppercase tracking-widest">No alerts in Vault</Text>
         </View>
       )}
     />
